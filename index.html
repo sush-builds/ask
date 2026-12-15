@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Sushant</title>
+<meta name="description" content="Ask Sushant anything. Questions, ideas, collaborations. Get a reply with your private code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --cream:#f3eddc; --paper:#faf6ea; --green:#1d3a2a; --green2:#2f5a42;
+  --ink:#17251c; --muted:#5d6b60; --line:rgba(29,58,42,.18); --rust:#a4402a;
+  --shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 18px 40px -18px rgba(29,58,42,.35), 0 2px 6px rgba(29,58,42,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 'Inter',system-ui,sans-serif;min-height:100vh;
+  background-image:radial-gradient(1200px 500px at 85% -10%,rgba(47,90,66,.12),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(47,90,66,.10),transparent 60%)}
+a{color:var(--green2)}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.display{font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:.02em;line-height:.9;color:var(--green);margin:0}
+.script{font-family:'Allura',cursive;color:var(--green2);font-weight:400}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.brand{font-family:'Bebas Neue';font-size:28px;letter-spacing:.06em;color:var(--green);text-decoration:none}
+.brand span{font-family:'Allura';font-size:30px;letter-spacing:0;color:var(--green2);margin-left:4px}
+.toplink{font-size:14px;color:var(--muted);text-decoration:none}
+.toplink:hover{color:var(--green)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1fr minmax(300px,420px);gap:48px;align-items:start;padding:20px 0 60px}
+.hero h1{font-size:clamp(88px,17vw,190px)}
+.hero .script{display:block;font-size:clamp(38px,6vw,64px);margin-top:-.35em;margin-left:.6em;transform:rotate(-4deg)}
+.hero p.lede{max-width:34ch;color:var(--muted);margin:22px 0 0;font-size:17px}
+.steps{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px;font-size:14px;color:var(--muted)}
+.steps li{display:flex;gap:12px;align-items:baseline}
+.steps b{font-family:'Bebas Neue';font-size:20px;color:var(--green);letter-spacing:.05em}
+
+/* hanging card */
+.hang{position:relative;padding-top:64px;transform-origin:50% 0;animation:swing 2.8s ease-out 1 .3s}
+@keyframes swing{0%{transform:rotate(3.2deg)}25%{transform:rotate(-2.4deg)}50%{transform:rotate(1.4deg)}75%{transform:rotate(-.6deg)}100%{transform:rotate(0)}}
+.hang::before{content:"";position:absolute;left:50%;top:-40px;width:2px;height:84px;background:var(--green);transform:translateX(-50%)}
+.hang::after{content:"";position:absolute;left:50%;top:38px;width:62px;height:14px;border-radius:7px;background:var(--green);transform:translateX(-50%)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:var(--shadow)}
+.card h2{font-family:'Bebas Neue';font-size:30px;letter-spacing:.04em;margin:0 0 4px;color:var(--green)}
+.card .sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--green)}
+label small{font-weight:400;color:var(--muted)}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:#fffdf5;border:1px solid var(--line);border-radius:10px;padding:11px 13px;outline:none;transition:border .15s,box-shadow .15s}
+input:focus,textarea:focus{border-color:var(--green2);box-shadow:0 0 0 3px rgba(47,90,66,.15)}
+textarea{resize:vertical;min-height:130px}
+.count{font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
+.btn{appearance:none;border:0;cursor:pointer;font:600 15px 'Inter';background:var(--green);color:#f6f1e1;padding:12px 20px;border-radius:999px;transition:transform .12s,background .15s,opacity .15s}
+.btn:hover{background:var(--green2);transform:translateY(-1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
+.btn.ghost:hover{background:rgba(29,58,42,.06)}
+.btn.danger{background:transparent;color:var(--rust);border:1px solid rgba(164,64,42,.35)}
+.btn.danger:hover{background:rgba(164,64,42,.08)}
+.btn.sm{padding:8px 14px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.msg{margin-top:14px;font-size:14px;padding:10px 12px;border-radius:10px}
+.msg.err{background:rgba(164,64,42,.1);color:var(--rust)}
+.msg.ok{background:rgba(47,90,66,.12);color:var(--green)}
+.notice{background:#fff7dd;border:1px solid #e6d79a;color:#6b5a12;border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:18px}
+
+/* code block */
+.codebox{margin:16px 0;padding:16px;border:1.5px dashed var(--green2);border-radius:14px;text-align:center;background:rgba(47,90,66,.06)}
+.codebox .code{font-family:'Bebas Neue';font-size:40px;letter-spacing:.18em;color:var(--green)}
+.codebox small{display:block;color:var(--muted)}
+
+section.block{padding:56px 0;border-top:1px solid var(--line)}
+section.block h2{font-size:clamp(44px,8vw,72px)}
+section.block h2 .script{font-size:.8em;margin-left:.15em}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.status{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.status.open{background:#efe3b5;color:#6b5a12}
+.status.answered{background:rgba(47,90,66,.15);color:var(--green)}
+.bubble{background:#fffdf5;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.mine{background:var(--green);color:#f6f1e1;border:0}
+.bubble .who{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+.mylist{display:grid;gap:8px;margin-top:14px}
+.mylist button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fffdf5}
+.mylist button:hover{border-color:var(--green2)}
+.mylist .c{font-family:'Bebas Neue';letter-spacing:.12em;color:var(--green)}
+.qa{padding:22px 0;border-bottom:1px solid var(--line)}
+.qa .q{font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.qa .a{margin-top:8px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--green2);padding-left:14px}
+.qa .meta{font-size:12px;color:var(--muted);margin-top:6px}
+footer{padding:40px 0 60px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;border-top:1px solid var(--line)}
+footer a{color:var(--muted);text-decoration:none}
+footer a.dot{opacity:.35}
+footer a.dot:hover{opacity:1}
+
+/* admin */
+.login{max-width:400px;margin:40px auto 80px}
+.admin-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0 20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{all:unset;cursor:pointer;font:600 13px 'Inter';padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--green)}
+.tab.on{background:var(--green);color:#f6f1e1;border-color:var(--green)}
+.admin-grid{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start;padding-bottom:60px}
+.list{display:grid;gap:8px;max-height:72vh;overflow:auto;padding-right:4px}
+.item{all:unset;cursor:pointer;display:block;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper)}
+.item:hover{border-color:var(--green2)}
+.item.sel{border-color:var(--green);box-shadow:0 0 0 2px rgba(29,58,42,.18)}
+.item .t{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.item .p{font-size:14px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dotmark{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rust);margin-right:6px}
+.checks{display:grid;gap:8px;margin-top:14px;font-size:14px}
+.checks label{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500;color:var(--ink)}
+.checks input{width:auto;margin-top:4px}
+.empty{color:var(--muted);padding:30px 10px;text-align:center}
+.hidden{display:none!important}
+@media(max-width:820px){
+  .hero{grid-template-columns:1fr;gap:20px}
+  .twocol{grid-template-columns:1fr;gap:30px}
+  .admin-grid{grid-template-columns:1fr}
+  .list{max-height:none}
+}
+@media(prefers-reduced-motion:reduce){.hang{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<!-- ============ PUBLIC ============ -->
+<div id="publicView">
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#" aria-label="Ask Sushant home">SUSHANT<span>asks back</span></a>
+    <a class="toplink" href="https://sushantsingh.com.np" rel="noopener">← Portfolio</a>
+  </header>
+
+  <div id="setupNotice" class="notice hidden"><b>Almost there.</b> Add your Supabase URL and anon key at the top of the script in <code>index.html</code>, then reload.</div>
+
+  <main class="hero">
+    <div>
+      <h1 class="display">ASK<span class="script">me anything</span></h1>
+      <p class="lede">Questions, ideas, doubts, collaborations. Send it here and I'll reply personally.</p>
+      <ol class="steps">
+        <li><b>01</b> Send your question. No account needed.</li>
+        <li><b>02</b> Save the private code you get back.</li>
+        <li><b>03</b> Come back and enter it to read my reply.</li>
+      </ol>
+    </div>
+
+    <div class="hang">
+      <div class="card" id="askCard">
+        <h2>Your question</h2>
+        <p class="sub">Only I can see this unless I choose to publish my answer.</p>
+        <form id="askForm" novalidate>
+          <label for="qName">Name <small>(optional)</small></label>
+          <input id="qName" maxlength="80" autocomplete="name" placeholder="How should I address you?">
+          <label for="qMsg">Question or message</label>
+          <textarea id="qMsg" maxlength="1000" placeholder="Type here…" required></textarea>
+          <div class="count"><span id="qCount">0</span>/1000</div>
+          <label for="qContact">Where can I reach you? <small>(optional, email, phone, Instagram…)</small></label>
+          <input id="qContact" maxlength="200" autocomplete="off" placeholder="Leave it if you want me to reach out directly">
+          <input class="hp" id="qWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="row"><button class="btn" id="askBtn" type="submit">Send question</button></div>
+          <div id="askMsg" role="status"></div>
+        </form>
+        <div id="askDone" class="hidden">
+          <h2>Sent.</h2>
+          <p class="sub">Save this code. It's the only way to see my reply.</p>
+          <div class="codebox"><div class="code" id="doneCode"></div><small>Private to you</small></div>
+          <div class="row">
+            <button class="btn sm" id="copyCode" type="button">Copy code</button>
+            <button class="btn ghost sm" id="checkNow" type="button">Check status</button>
+            <button class="btn ghost sm" id="askAnother" type="button">Ask another</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section class="block" id="check">
+    <div class="twocol">
+      <div>
+        <h2 class="display">GOT A <span class="script">code?</span></h2>
+        <p style="color:var(--muted);max-width:34ch">Enter it to see whether I've replied, or to leave a contact if I asked for one.</p>
+        <form id="checkForm" class="row" style="margin-top:20px" novalidate>
+          <input id="checkCode" maxlength="16" placeholder="Your code" autocomplete="off" style="max-width:220px;text-transform:uppercase;letter-spacing:.12em">
+          <button class="btn" type="submit">Look up</button>
+        </form>
+        <div id="myList" class="mylist"></div>
+      </div>
+      <div id="checkResult" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="block" id="public">
+    <h2 class="display">ANSWERED <span class="script">in public</span></h2>
+    <p style="color:var(--muted);max-width:50ch">Questions I thought could help others too.</p>
+    <div id="publicList"></div>
+  </section>
+
+  <footer>
+    <span>© <span id="yr"></span> Sushant · Kathmandu</span>
+    <a class="dot" href="#admin" title="Owner login" aria-label="Owner login">·</a>
+  </footer>
+</div>
+</div>
+
+<!-- ============ ADMIN ============ -->
+<div id="adminView" class="hidden">
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">SUSHANT<span>inbox</span></a>
+    <a class="toplink" href="#">← Public page</a>
+  </header>
+
+  <div id="loginBox" class="login card hidden">
+    <h2>Owner login</h2>
+    <p class="sub">This area is for Sushant only.</p>
+    <form id="loginForm" novalidate>
+      <label for="lEmail">Email</label>
+      <input id="lEmail" type="email" autocomplete="username">
+      <label for="lPass">Password</label>
+      <input id="lPass" type="password" autocomplete="current-password">
+      <div class="row"><button class="btn" id="loginBtn" type="submit">Sign in</button></div>
+      <div id="loginMsg"></div>
+    </form>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div class="admin-bar">
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-f="all">All</button>
+        <button class="tab" data-f="open">Unanswered</button>
+        <button class="tab" data-f="answered">Answered</button>
+      </div>
+      <div class="row" style="margin:0">
+        <input id="search" placeholder="Search…" style="width:180px;padding:8px 12px">
+        <button class="btn ghost sm" id="refresh">Refresh</button>
+        <button class="btn ghost sm" id="logout">Sign out</button>
+      </div>
+    </div>
+    <div class="admin-grid">
+      <div class="list" id="list"></div>
+      <div class="card" id="detail"><div class="empty">Select a question to reply.</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ===== CONFIG: paste your Supabase project values ===== */
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+/* ====================================================== */
+
+const configured = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
+const sb = configured ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const $ = id => document.getElementById(id);
+function h(tag, props = {}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)){
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const fmt = d => new Date(d).toLocaleString([], {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"});
+function say(el, text, kind){ el.replaceChildren(); if (text) el.append(h("div", {class:"msg " + kind}, text)); }
+$("yr").textContent = new Date().getFullYear();
+
+/* ---------- routing ---------- */
+function route(){
+  const admin = location.hash === "#admin";
+  $("publicView").classList.toggle("hidden", admin);
+  $("adminView").classList.toggle("hidden", !admin);
+  if (admin) initAdmin();
+  else window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- PUBLIC ---------- */
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no look-alikes
+function makeCode(){
+  const a = new Uint8Array(10); crypto.getRandomValues(a);
+  return Array.from(a, n => ALPHABET[n % ALPHABET.length]).join("");
+}
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem("ask_codes") || "[]"); } catch { return []; } },
+  add(code, snip){ try { const l = this.get(); l.unshift({code, snip, t: Date.now()}); localStorage.setItem("ask_codes", JSON.stringify(l.slice(0,20))); } catch {} }
+};
+function renderMine(){
+  const box = $("myList"); box.replaceChildren();
+  const l = store.get();
+  if (!l.length) return;
+  box.append(h("small", {style:"color:var(--muted)"}, "Questions sent from this device"));
+  l.forEach(x => box.append(h("button", {type:"button", onclick:() => lookup(x.code)}, h("span", {}, x.snip), h("span", {class:"c"}, x.code))));
+}
+$("qMsg").addEventListener("input", () => $("qCount").textContent = $("qMsg").value.length);
+
+$("askForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const out = $("askMsg");
+  if (!configured) return say(out, "Site isn't connected to its database yet.", "err");
+  if ($("qWebsite").value) return; // honeypot
+  const message = $("qMsg").value.trim();
+  if (message.length < 3) return say(out, "Please write your question first.", "err");
+  const last = +localStorage.getItem("ask_last") || 0;
+  if (Date.now() - last < 30000) return say(out, "Please wait a few seconds before sending another.", "err");
+  const code = makeCode();
+  $("askBtn").disabled = true; say(out, "");
+  const { error } = await sb.from("questions").insert({
+    code, message,
+    name: $("qName").value.trim() || null,
+    contact: $("qContact").value.trim() || null
+  });
+  $("askBtn").disabled = false;
+  if (error) return say(out, "Couldn't send. Please try again in a moment.", "err");
+  try { localStorage.setItem("ask_last", Date.now()); } catch {}
+  store.add(code, message.slice(0, 40) + (message.length > 40 ? "…" : ""));
+  renderMine();
+  $("doneCode").textContent = code;
+  $("askForm").classList.add("hidden"); $("askDone").classList.remove("hidden");
+  $("askForm").reset(); $("qCount").textContent = "0";
+});
+$("copyCode").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("doneCode").textContent); $("copyCode").textContent = "Copied"; } catch { $("copyCode").textContent = "Select and copy manually"; }
+});
+$("askAnother").addEventListener("click", () => { $("askDone").classList.add("hidden"); $("askForm").classList.remove("hidden"); say($("askMsg"), ""); $("copyCode").textContent = "Copy code"; });
+$("checkNow").addEventListener("click", () => { lookup($("doneCode").textContent); $("check").scrollIntoView(); });
+$("checkForm").addEventListener("submit", e => { e.preventDefault(); lookup($("checkCode").value); });
+
+async function lookup(raw){
+  const out = $("checkResult"); out.replaceChildren();
+  const code = (raw || "").trim().toUpperCase();
+  $("checkCode").value = code;
+  if (!configured) return out.append(h("div", {class:"msg err"}, "Site isn't connected to its database yet."));
+  if (code.length < 10) return out.append(h("div", {class:"msg err"}, "Codes are 10 characters long."));
+  const { data, error } = await sb.rpc("get_question", { p_code: code });
+  if (error) return out.append(h("div", {class:"msg err"}, "Something went wrong. Try again."));
+  const q = data && data[0];
+  if (!q) return out.append(h("div", {class:"msg err"}, "No question found for that code."));
+  out.append(
+    h("span", {class:"status " + q.status}, q.status === "answered" ? "Answered" : "Waiting for reply"),
+    h("div", {class:"bubble"}, h("span", {class:"who"}, "You · " + fmt(q.created_at)), q.message)
+  );
+  if (q.reply) out.append(h("div", {class:"bubble mine"}, h("span", {class:"who"}, "Sushant · " + fmt(q.replied_at)), q.reply));
+  else out.append(h("p", {style:"color:var(--muted);font-size:14px"}, "I haven't replied yet. Check back soon."));
+
+  if (!q.has_contact){
+    const note = q.needs_contact
+      ? "I'd like to reply to you directly. Please leave where I can reach you."
+      : "Want me to reach out directly? Leave a contact (optional).";
+    const input = h("input", {maxlength:"200", placeholder:"Email, phone, Instagram…", autocomplete:"off"});
+    const msg = h("div", {});
+    const btn = h("button", {class:"btn sm", type:"submit"}, "Send contact");
+    const form = h("form", {class:"card", style:"margin-top:16px;padding:18px", novalidate:""},
+      h("b", {style:"color:var(--green)"}, note), h("div", {style:"margin-top:10px"}, input), h("div", {class:"row", style:"margin-top:12px"}, btn), msg);
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const v = input.value.trim();
+      if (v.length < 3) return say(msg, "Please enter a valid contact.", "err");
+      btn.disabled = true;
+      const { error: er } = await sb.rpc("add_contact", { p_code: code, p_contact: v });
+      btn.disabled = false;
+      if (er) return say(msg, "Couldn't save. Try again.", "err");
+      lookup(code);
+    });
+    out.append(form);
+  } else if (q.needs_contact){
+    out.append(h("div", {class:"msg ok"}, "Thanks, I have your contact and will reach out."));
+  }
+}
+
+async function loadPublic(){
+  const box = $("publicList"); box.replaceChildren();
+  if (!configured) return box.append(h("p", {style:"color:var(--muted)"}, "Nothing here yet."));
+  const { data } = await sb.rpc("list_public");
+  if (!data || !data.length) return box.append(h("p", {style:"color:var(--muted)"}, "Nothing here yet."));
+  data.forEach(q => box.append(h("div", {class:"qa"},
+    h("div", {class:"q"}, q.message),
+    h("div", {class:"a"}, q.reply),
+    h("div", {class:"meta"}, (q.name || "Anonymous") + " · " + fmt(q.replied_at)))));
+}
+
+/* ---------- ADMIN ---------- */
+let adminReady = false, all = [], filter = "all", selId = null;
+async function initAdmin(){
+  if (!configured){ $("loginBox").classList.remove("hidden"); say($("loginMsg"), "Connect Supabase first (see top of the script).", "err"); return; }
+  if (!adminReady){ adminReady = true; bindAdmin(); sb.auth.onAuthStateChange(() => { if (location.hash === "#admin") adminState(); }); }
+  adminState();
+}
+async function adminState(){
+  const { data:{ session } } = await sb.auth.getSession();
+  $("loginBox").classList.toggle("hidden", !!session);
+  $("dash").classList.toggle("hidden", !session);
+  if (session) loadAll();
+}
+function bindAdmin(){
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault(); $("loginBtn").disabled = true; say($("loginMsg"), "");
+    const { error } = await sb.auth.signInWithPassword({ email: $("lEmail").value.trim(), password: $("lPass").value });
+    $("loginBtn").disabled = false;
+    if (error) say($("loginMsg"), "Wrong email or password.", "err"); else $("lPass").value = "";
+  });
+  $("logout").addEventListener("click", async () => { await sb.auth.signOut(); all = []; selId = null; });
+  $("refresh").addEventListener("click", loadAll);
+  $("search").addEventListener("input", renderList);
+  $("tabs").addEventListener("click", e => {
+    const b = e.target.closest(".tab"); if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t === b));
+    renderList();
+  });
+}
+async function loadAll(){
+  const { data, error } = await sb.from("questions").select("*").order("created_at", { ascending:false });
+  if (error){ $("list").replaceChildren(h("div", {class:"msg err"}, "Couldn't load. Is this account the owner?")); return; }
+  all = data || []; renderList();
+  if (selId) { const q = all.find(x => x.id === selId); q ? renderDetail(q) : resetDetail(); }
+}
+function resetDetail(){ selId = null; $("detail").replaceChildren(h("div", {class:"empty"}, "Select a question to reply.")); }
+function renderList(){
+  const term = $("search").value.trim().toLowerCase();
+  const rows = all.filter(q => (filter === "all" || q.status === filter) &&
+    (!term || [q.message, q.name, q.contact, q.code, q.reply].some(s => (s || "").toLowerCase().includes(term))));
+  const box = $("list"); box.replaceChildren();
+  if (!rows.length) return box.append(h("div", {class:"empty"}, "No questions here."));
+  rows.forEach(q => box.append(h("button", {class:"item" + (q.id === selId ? " sel" : ""), onclick:() => { selId = q.id; renderList(); renderDetail(q); }},
+    h("div", {class:"t"}, h("span", {}, q.status === "open" ? h("span", {class:"dotmark"}) : null, q.name || "Anonymous"), h("span", {}, fmt(q.created_at))),
+    h("div", {class:"p"}, q.message))));
+}
+function renderDetail(q){
+  const d = $("detail"); d.replaceChildren();
+  const reply = h("textarea", {maxlength:"5000", placeholder:"Write your reply…"}); reply.value = q.reply || "";
+  const needs = h("input", {type:"checkbox"}); needs.checked = q.needs_contact;
+  const pub = h("input", {type:"checkbox"}); pub.checked = q.is_public;
+  const msg = h("div", {});
+  const hasContact = !!(q.contact && q.contact.trim());
+  const save = h("button", {class:"btn", type:"button"}, "Save reply");
+  const del = h("button", {class:"btn danger sm", type:"button"}, "Delete");
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    const text = reply.value.trim();
+    const { error } = await sb.from("questions").update({
+      reply: text || null,
+      status: text ? "answered" : "open",
+      replied_at: text ? new Date().toISOString() : null,
+      needs_contact: needs.checked,
+      is_public: pub.checked && !!text
+    }).eq("id", q.id);
+    save.disabled = false;
+    if (error) return say(msg, "Save failed.", "err");
+    say(msg, "Saved.", "ok"); await loadAll();
+  });
+  del.addEventListener("click", async () => {
+    if (!confirm("Delete this question permanently?")) return;
+    const { error } = await sb.from("questions").delete().eq("id", q.id);
+    if (error) return say(msg, "Delete failed.", "err");
+    resetDetail(); loadAll();
+  });
+  d.append(
+    h("div", {style:"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"},
+      h("span", {class:"status " + q.status}, q.status === "answered" ? "Answered" : "Unanswered"),
+      h("small", {style:"color:var(--muted)"}, fmt(q.created_at) + " · code " + q.code)),
+    h("h2", {style:"margin-top:12px"}, q.name || "Anonymous"),
+    h("div", {class:"bubble"}, q.message),
+    h("p", {style:"margin:14px 0 0;font-size:14px"}, h("b", {}, "Contact: "), hasContact ? q.contact : h("span", {style:"color:var(--muted)"}, "not left yet")),
+    h("label", {}, "Your reply ", h("small", {}, "(they read it with their code)")), reply,
+    h("div", {class:"checks"},
+      hasContact ? null : h("label", {}, needs, h("span", {}, "Ask them to leave a contact. They'll see the request when they check their code.")),
+      h("label", {}, pub, h("span", {}, "Show this Q&A publicly on the page (needs a reply)"))),
+    h("div", {class:"row"}, save, del), msg);
+}
+
+/* ---------- boot ---------- */
+if (!configured) $("setupNotice").classList.remove("hidden");
+renderMine(); loadPublic(); route();
+</script>
+</body>
+</html>
